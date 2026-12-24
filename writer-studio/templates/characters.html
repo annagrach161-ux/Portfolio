@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}Персонажи — {{ book.title }}{% endblock %}
+
+{% macro avatar(listed_character, size='') -%}
+  {%- if listed_character.portrait_path -%}
+  <img class="avatar {{ size }}" src="{{ url_for('uploads', name=listed_character.portrait_path) }}" alt="">
+  {%- else -%}
+  {%- set parts = listed_character.name.split() -%}
+  <span class="avatar avatar--{{ 'main' if listed_character.role == 'главный' else ('enemy' if listed_character.role == 'антагонист' else 'plain') }} {{ size }}" aria-hidden="true">
+    {{- parts[0][0]|upper if parts }}{{ parts[1][0]|upper if parts|length > 1 -}}
+  </span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% block body %}
+<div class="page">
+  {% include '_header.html' %}
+  <div class="content content--wide">
+    {% include '_flash.html' %}
+    <div class="split">
+
+      {# ---------- слева: список персонажей #}
+      <aside class="card side" aria-label="Список персонажей">
+        <div class="side__head">
+          <h1 class="side__title">Персонажи <span class="count">{{ total }}</span></h1>
+          <a class="btn btn--primary btn--small" href="{{ url_for('character_new', book_id=book.id) }}">{{ icon('plus') }}Новый</a>
+        </div>
+
+        <form method="get" action="{{ url_for('characters', book_id=book.id) }}" class="field" role="search">
+          <label for="q">Поиск по имени</label>
+          <input id="q" name="q" type="search" value="{{ search_query }}" placeholder="Например, Милана" data-autosubmit>
+          {% if role_filter %}<input type="hidden" name="role" value="{{ role_filter }}">{% endif %}
+        </form>
+
+        <div class="pills" role="group" aria-label="Фильтр по роли">
+          {% for role_value, label in role_tabs %}
+          <a href="{{ url_for('characters', book_id=book.id, q=search_query or None, role=role_value or None) }}"
+             class="pill {{ 'is-active' if role_filter == role_value }}" {% if role_filter == role_value %}aria-current="true"{% endif %}>{{ label }}</a>
+          {% endfor %}
+        </div>
+
+        {% if search_query or role_filter %}<p class="field__hint">Найдено: {{ characters|length }}</p>{% endif %}
+
+        {% if characters %}
+        <ul class="people">
+          {% for listed_character in characters %}
+          <li>
+            <a href="{{ url_for('character', book_id=book.id, character_id=listed_character.id, q=search_query or None, role=role_filter or None) }}"
+               class="person {{ 'is-active' if selected_character and selected_character.id == listed_character.id }}" {% if selected_character and selected_character.id == listed_character.id %}aria-current="true"{% endif %}>
+              {{ avatar(listed_character) }}
+              <span class="person__text"><span class="person__name">{{ listed_character.name }}</span><span class="person__role">{{ listed_character.role|capitalize }}</span></span>
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+        {% elif total %}
+        <div class="hollow">
+          <strong>Персонажи не найдены</strong>
+          <span class="muted small">Проверьте имя или сбросьте фильтр по роли.</span>
+          <a class="btn btn--secondary btn--small" href="{{ url_for('characters', book_id=book.id) }}">Сбросить фильтры</a>
+        </div>
+        {% else %}
+        <div class="hollow">
+          <strong>Персонажей пока нет</strong>
+          <span class="muted small">Создайте анкету — и персонаж появится здесь.</span>
+        </div>
+        {% endif %}
+      </aside>
+
+      {# ---------- справа: анкета. Три вида: изменение/новая (форма), просмотр (только чтение), подсказка #}
+      {% if is_new or editing %}
+      {% set filters = {'q': search_query or None, 'role': role_filter or None} %}
+      {# data-save-only: форма уходит на сервер только кнопкой «Сохранить», а не клавишей Enter (см. app.js) #}
+      <form method="post" enctype="multipart/form-data" class="card sheet" novalidate data-save-only
+            action="{% if is_new %}{{ url_for('character_new', book_id=book.id) }}{% else %}{{ url_for('character_edit', book_id=book.id, character_id=selected_character.id, **filters) }}{% endif %}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="sheet__head">
+          {% if selected_character %}{{ avatar(selected_character, 'avatar--big') }}{% else %}<span class="avatar avatar--empty avatar--big" aria-hidden="true">Портрет</span>{% endif %}
+          <div class="sheet__title">
+            {% if editing %}<p class="eyebrow">Редактирование анкеты</p>{% endif %}
+            <div class="sheet__name">
+              <h2>{{ selected_character.name if selected_character else 'Новый персонаж' }}</h2>
+              {% if selected_character %}<span class="chip {{ 'chip--ready' if selected_character.role == 'главный' else 'chip--idle' }}">{{ selected_character.role|capitalize }}</span>{% endif %}
+            </div>
+            <div class="field field--inline">
+              <label for="portrait">{{ 'Заменить изображение' if selected_character and selected_character.portrait_path else 'Загрузить изображение' }}</label>
+              <input id="portrait" name="portrait" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" class="file" aria-describedby="portrait-msg">
+              {% if errors.portrait %}<p id="portrait-msg" class="field__error">{{ icon('error') }}{{ errors.portrait }}</p>
+              {% else %}<p id="portrait-msg" class="field__hint">PNG или JPG, необязательно.</p>{% endif %}
+            </div>
+          </div>
+        </div>
+
+        {% if errors %}<p class="alert" role="alert">{{ icon('error') }}Анкета не сохранена. Проверьте отмеченные поля{% if not errors.portrait %}; изображение нужно выбрать заново{% endif %}.</p>{% endif %}
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="name">Имя <span class="req" aria-hidden="true">*</span></label>
+            <input id="name" name="name" type="text" maxlength="100" value="{{ form.name }}" placeholder="Например, Милана Иванова"
+                   class="{{ 'is-error' if errors.name }}" aria-describedby="name-msg" {% if errors.name %}aria-invalid="true"{% endif %} autofocus>
+            {% if errors.name %}<p id="name-msg" class="field__error">{{ icon('error') }}{{ errors.name }}</p>
+            {% else %}<p id="name-msg" class="field__hint">От 1 до 100 символов, уникально в книге.</p>{% endif %}
+          </div>
+          <div class="field">
+            <label for="role">Роль <span class="req" aria-hidden="true">*</span></label>
+            <select id="role" name="role" class="{{ 'is-error' if errors.role }}">
+              {% for r in roles %}<option value="{{ r }}" {{ 'selected' if form.role == r }}>{{ r|capitalize }}</option>{% endfor %}
+            </select>
+            {% if errors.role %}<p class="field__error">{{ icon('error') }}{{ errors.role }}</p>{% endif %}
+          </div>
+
+          {% for field_name, label, hint in sheet_fields if field_name != 'arc' %}
+          <div class="field">
+            <label for="{{ field_name }}">{{ label }}</label>
+            <textarea id="{{ field_name }}" name="{{ field_name }}" rows="4" placeholder="{{ hint }}">{{ form[field_name] }}</textarea>
+          </div>
+          {% endfor %}
+
+          <div class="field">
+            <div class="label-row">
+              <label for="arc">Арка</label>
+              <details class="help">
+                <summary aria-label="Что такое арка персонажа">?</summary>
+                <p>Как герой меняется от начала к концу истории: кем был, через что прошёл, кем стал.</p>
+              </details>
+            </div>
+            <textarea id="arc" name="arc" rows="4" placeholder="Кем был в начале → кем стал в конце">{{ form.arc }}</textarea>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="abilities">Способности</label>
+          <input id="abilities" name="abilities" type="text" value="{{ form.abilities }}" placeholder="Через запятую: телепортация, магия огня" aria-describedby="abilities-msg">
+          <p id="abilities-msg" class="field__hint">Через запятую. Каждая способность показывается отдельной меткой.</p>
+          {% if form.abilities %}
+          <ul class="tags">
+            {% for ability in form.abilities.split(',') if ability.strip() %}<li>{{ ability.strip() }}</li>{% endfor %}
+          </ul>
+          {% endif %}
+        </div>
+
+        {# кнопки – внизу анкеты: слева «Удалить» (только у существующей), справа «Отмена» и «Сохранить» #}
+        <div class="sheet__foot">
+          {% if editing %}<button type="button" class="btn btn--danger" data-open="delete-character">Удалить</button>{% endif %}
+          <div class="sheet__foot-main">
+            <a class="btn btn--secondary"
+               href="{% if editing %}{{ url_for('character', book_id=book.id, character_id=selected_character.id, **filters) }}{% else %}{{ url_for('characters', book_id=book.id, **filters) }}{% endif %}">Отмена</a>
+            <button type="submit" class="btn btn--primary">Сохранить</button>
+          </div>
+        </div>
+      </form>
+
+      {% if editing %}
+      <dialog id="delete-character" class="dialog" aria-labelledby="delete-character-title">
+        <h2 id="delete-character-title">Удалить персонажа «{{ selected_character.name }}»?</h2>
+        <p>{% if scene_count %}Персонаж участвует в {{ scene_count }} {{ scene_count|plural('сцене', 'сценах', 'сценах') }}. Из сцен он будет убран, сами сцены останутся.
+          {% else %}Анкета и изображение персонажа будут удалены. Отменить это нельзя.{% endif %}</p>
+        <form method="post" action="{{ url_for('character_delete', book_id=book.id, character_id=selected_character.id) }}" class="dialog__actions">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="button" class="btn btn--secondary" data-close>Отмена</button>
+          <button type="submit" class="btn btn--danger-fill">Удалить персонажа</button>
+        </form>
+      </dialog>
+      {% endif %}
+
+      {% elif selected_character %}
+      {# просмотр: ничего нельзя изменить, пока не нажата «Редактировать» #}
+      <section class="card sheet sheet--view" aria-labelledby="sheet-name">
+        <div class="sheet__head">
+          {{ avatar(selected_character, 'avatar--big') }}
+          <div class="sheet__title">
+            <div class="sheet__name">
+              <h2 id="sheet-name">{{ selected_character.name }}</h2>
+              <span class="chip {{ 'chip--ready' if selected_character.role == 'главный' else 'chip--idle' }}">{{ selected_character.role|capitalize }}</span>
+            </div>
+          </div>
+        </div>
+
+        <dl class="facts">
+          {% for field_name, label, _hint in sheet_fields %}
+          <div class="fact">
+            <dt>{{ label }}</dt>
+            {% if selected_character[field_name] %}<dd>{{ selected_character[field_name] }}</dd>{% else %}<dd class="fact__empty">Не заполнено</dd>{% endif %}
+          </div>
+          {% endfor %}
+          <div class="fact fact--wide">
+            <dt>Способности</dt>
+            {% if selected_character.abilities %}
+            <dd><ul class="tags">{% for ability in selected_character.abilities.split(',') if ability.strip() %}<li>{{ ability.strip() }}</li>{% endfor %}</ul></dd>
+            {% else %}<dd class="fact__empty">Не заполнено</dd>{% endif %}
+          </div>
+        </dl>
+
+        <div class="sheet__foot">
+          <div class="sheet__foot-main">
+            <a class="btn btn--primary" href="{{ url_for('character_edit', book_id=book.id, character_id=selected_character.id, q=search_query or None, role=role_filter or None) }}">{{ icon('edit') }}Редактировать</a>
+          </div>
+        </div>
+      </section>
+
+      {% else %}
+      <section class="hollow hollow--big sheet">
+        {% if total %}
+        <h2>Выберите персонажа в списке</h2>
+        <p class="muted">Здесь откроется его анкета.</p>
+        {% else %}
+        <h2>Добавьте первого персонажа</h2>
+        <p class="muted">Имя и роль обязательны, остальные поля анкеты можно заполнить позже.</p>
+        <a class="btn btn--primary" href="{{ url_for('character_new', book_id=book.id) }}">{{ icon('plus') }}Новый персонаж</a>
+        {% endif %}
+      </section>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

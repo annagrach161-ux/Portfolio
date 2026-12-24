@@ -1,0 +1,30 @@
+<section class="editor" aria-label="Редактор рукописи" data-editor data-import="{{ url_for('import_manuscript', book_id=book.id) }}">
+  <h2>Рукопись <span class="muted small">· Широкий редактор</span></h2>
+  <div class="editor-tools" role="group" aria-label="Форматирование текста">
+    <label>Стиль <select data-command="formatBlock">
+      <option value="p">Абзац</option><option value="h1">Заголовок 1</option><option value="h2">Заголовок 2</option><option value="h3">Заголовок 3</option><option value="blockquote">Цитата</option>
+    </select></label>
+    <label>Шрифт <select data-command="fontName">{% for name in ['Georgia','Arial','Verdana','Times New Roman','Courier New'] %}<option>{{ name }}</option>{% endfor %}</select></label>
+    <label>Размер <select data-command="fontSize">{% for size in [8,10,12,14,18,24,36] %}<option value="{{ loop.index }}" {% if size == 12 %}selected{% endif %}>{{ size }} пт</option>{% endfor %}</select></label>
+    <label>Цвет <input type="color" data-command="foreColor" value="#202020"></label>
+    {% for command, label, short in [
+       ('bold','Полужирный','Ж'),('italic','Курсив','К'),('underline','Подчёркнутый','Ч'),('strikeThrough','Зачёркнутый','Зачеркнуть'),
+       ('insertUnorderedList','Маркированный список','• Список'),('insertOrderedList','Нумерованный список','1. Список'),
+       ('justifyLeft','Выровнять по левому краю','Влево'),('justifyCenter','Выровнять по центру','По центру'),('justifyRight','Выровнять по правому краю','Вправо'),('justifyFull','Выровнять по ширине','По ширине'),
+       ('undo','Отменить изменение','Отменить'),('redo','Повторить изменение','Повторить'),('removeFormat','Очистить форматирование','Без стиля')] %}
+      <button type="button" data-command="{{ command }}" title="{{ label }}" aria-label="{{ label }}">{{ short }}</button>
+    {% endfor %}
+  </div>
+  <details class="editor-search"><summary>Найти и заменить</summary>
+    <label>Найти <input type="text" data-query></label><label>Заменить на <input type="text" data-replacement></label>
+    <button type="button" class="btn btn--secondary btn--small" data-search="find">Найти далее</button>
+    <button type="button" class="btn btn--secondary btn--small" data-search="replace">Заменить</button>
+  </details>
+  <div class="paper manuscript-page" contenteditable="true" role="textbox" aria-label="Текст рукописи" aria-multiline="true" spellcheck="true" lang="ru">{{ markup|safe }}</div>
+  <input type="hidden" data-manuscript disabled>
+  <input type="hidden" name="source_name" value="{{ source_name or '' }}">
+  <div class="editor-status"><output data-count></output><span role="status" data-status></span></div>
+  <noscript>Включите JavaScript для редактирования текста. Загрузка файла доступна через форму главы.</noscript>
+</section>
+<script defer src="{{ url_for('static', filename='js/editor.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/editor-search.js') }}"></script>

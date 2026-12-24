@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Поиск персонажа в сценах — {{ book.title }}{% endblock %}
+{% block body %}
+<div class="page">{% include '_header.html' %}<main class="content content--wide">
+  <div class="scene-page__head"><div><p class="eyebrow">{{ book.title }}</p><h1>Поиск персонажа в сценах</h1></div><a class="btn btn--secondary" href="{{ url_for('books') }}">К книгам</a></div>
+  <form class="card scene-search" method="get"><div class="field"><label for="q">Имя персонажа</label><input id="q" name="q" value="{{ query }}" placeholder="Введите имя"></div><button class="btn btn--primary">Найти</button></form>
+  {% if query %}<p class="muted scene-result-count">Найдено сцен: {{ results|length }}</p>{% endif %}
+  <div class="scene-list">{% for item in results %}<article class="card scene-card"><div class="scene-card__number">{{ item.order_num }}</div><div class="scene-card__body"><p class="eyebrow">Глава {{ item.chapter_number|roman }} «{{ item.chapter_title }}» · сцена {{ item.order_num }}</p><p>{{ item.description }}</p>{% if item.location %}<p class="muted small">Место: {{ item.location }}</p>{% endif %}<div class="scene-card__people">{% for name in item.characters %}<span class="chip">{{ name }}</span>{% endfor %}</div><a href="{{ url_for('scenes', book_id=book.id, chapter_id=item.chapter_id) }}#scene-{{ item.id }}">Открыть главу</a></div></article>{% endfor %}</div>
+</main></div>
+{% endblock %}

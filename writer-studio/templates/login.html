@@ -1,0 +1,37 @@
+{% extends '_auth.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}Вход — Писательская студия{% endblock %}
+{% block card %}
+<form method="post" class="form" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form__head">
+    <h1>Вход</h1>
+    <p class="muted">Войдите, чтобы открыть свои книги.</p>
+  </div>
+
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+  <p class="note note--{{ category }}" role="status">{{ icon('ok') }}<span>{{ message }}</span></p>
+  {% endfor %}
+
+  <div class="field">
+    <label for="login">Логин</label>
+    <input id="login" name="login" type="text" autocomplete="username" placeholder="Например, anna"
+           value="{{ form.login }}" {% if not form.login %}autofocus{% endif %}>
+  </div>
+
+  <div class="field">
+    <label for="password">Пароль</label>
+    <input id="password" name="password" type="password" autocomplete="current-password"
+           placeholder="Не короче 6 символов" class="{{ 'is-error' if error }}"
+           {% if error %}aria-invalid="true" aria-describedby="login-alert"{% endif %}
+           {% if form.login %}autofocus{% endif %}>
+  </div>
+
+  {% if error %}
+  <p id="login-alert" class="alert" role="alert">{{ icon('error') }}{{ error }}</p>
+  {% endif %}
+
+  <button type="submit" class="btn btn--primary btn--wide">Войти</button>
+  <p class="form__foot muted">Нет аккаунта? <a href="{{ url_for('register') }}">Зарегистрироваться</a></p>
+</form>
+{% endblock %}

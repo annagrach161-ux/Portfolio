@@ -1,0 +1,87 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: utf-8
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - name: Get source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt "pyinstaller>=6,<7"
+
+      - name: Run application tests
+        run: python -m pytest tests -q
+
+      - name: Run database and PDF checks
+        run: python -m pytest checks -q
+
+      - name: Build portable executable
+        run: python tools/build_exe.py
+
+      - name: Verify EXE starts from a clean folder
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appName = 'Писательская студия.exe'
+          $testDir = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+          New-Item -ItemType Directory -Path $testDir | Out-Null
+          $testExe = Join-Path $testDir 'WriterStudio.exe'
+          Copy-Item -LiteralPath $appName -Destination $testExe
+          $process = Start-Process -FilePath $testExe -WorkingDirectory $testDir -PassThru
+          try {
+            $stopAt = (Get-Date).AddMinutes(2)
+            $ok = $false
+            while ((Get-Date) -lt $stopAt) {
+              $process.Refresh()
+              if ($process.HasExited) { throw "EXE exited: $($process.ExitCode)" }
+              try {
+                $response = Invoke-WebRequest -Uri 'http://127.0.0.1:5000/login' -TimeoutSec 2
+                if ($response.StatusCode -eq 200 -and
+                    $response.Content -match 'id="password"' -and
+                    (Test-Path -LiteralPath (Join-Path $testDir 'instance/writer_studio.db'))) {
+                  $ok = $true
+                  break
+                }
+              } catch {
+                # PyInstaller is still unpacking or the local server is starting.
+              }
+              Start-Sleep -Seconds 2
+            }
+            if (-not $ok) { throw 'EXE did not start its local login page from a clean folder.' }
+          } finally {
+            $log = Join-Path $testDir 'instance/журнал запуска.txt'
+            if (Test-Path -LiteralPath $log) {
+              Get-Content -LiteralPath $log -Encoding UTF8
+            }
+            $process.Refresh()
+            if (-not $process.HasExited) {
+              & taskkill.exe /PID $process.Id /T /F
+            }
+          }
+
+      - name: Save the tested EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: WriterStudio-Windows-x64
+          path: 'Писательская студия.exe'
+          if-no-files-found: error

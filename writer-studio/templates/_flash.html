@@ -1,0 +1,5 @@
+{# Сообщения после действий: «Книга создана», «Сохранено» и т. п. #}
+{% from '_icons.html' import icon %}
+{% for category, message in get_flashed_messages(with_categories=true) %}
+<p class="note note--{{ category }}" role="status">{{ icon('ok') }}<span>{{ message }}</span></p>
+{% endfor %}

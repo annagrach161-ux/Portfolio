@@ -1,0 +1,54 @@
+/* Панель занимает доступную ширину формы.
+   На узком экране кнопки переходят на следующую строку. */
+.editor-tools,.editor-status {display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.editor-tools {padding:.75rem;background:#23272c;border-radius:.65rem .65rem 0 0}
+.editor-tools label {font-size:.8rem;color:#eee}
+.editor-tools button,.editor-tools select {width:auto;padding:.38rem .55rem;color:#f6f4ef;background:#32383e;border:1px solid #666;border-radius:.35rem;cursor:pointer}
+.editor-tools input[type=color] {width:2.4rem;height:1.8rem;padding:0;vertical-align:middle}
+.editor-tools button:focus-visible,.paper:focus-visible {outline:2px solid #348c64}
+.editor-tools button[aria-pressed=true] {color:#14231a;background:#a8e5bd}
+/* Страница рукописи сохраняет пустые строки и длинные слова.
+   Единая типографика применяется во время набора и при чтении. */
+.manuscript-page {
+  box-sizing:border-box; width:100%; max-width:none; margin-inline:auto;
+  padding:clamp(1rem,4vw,2rem); border:1px solid #aaa; border-radius:.5rem;
+  background:#fffdf7; color:#232120; font:12pt/1.6 Georgia,serif;
+  overflow-wrap:anywhere; white-space:pre-wrap;
+}
+.paper {min-height:clamp(24rem,65vh,56rem);outline:none}
+/* Список глав расположен сверху: он не уменьшает ширину текста при чтении. */
+.chapters-layout {display:grid;grid-template-columns:minmax(0,1fr)}
+.chapters-layout > :is(.side,.reader) {width:100%;max-width:none}
+.chapters-layout .people {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));
+  gap:.4rem; max-height:15rem; overflow:auto;
+}
+.chapters-layout .person {overflow-wrap:anywhere}
+@media (max-width:640px) {
+  .chapters-page .sheet--view, .editor-page .card.form {padding:16px}
+}
+.paper p,.manuscript-read p {margin:0 0 .65em;color:inherit}
+.paper :is(ul,ol),.manuscript-read :is(ul,ol){padding-inline-start:2em}
+.editor-status {justify-content:space-between;margin-top:.5rem}
+.editor-search {padding:.5rem .75rem;background:#23272c;color:#fff}
+.editor-search summary {cursor:pointer}
+.editor-search input {width:min(14rem,100%);margin:.4rem}
+.paper font[size="1"],.manuscript-read font[size="1"] {font-size:8pt}
+.paper font[size="2"],.manuscript-read font[size="2"] {font-size:10pt}
+.paper font[size="3"],.manuscript-read font[size="3"] {font-size:12pt}
+.paper font[size="4"],.manuscript-read font[size="4"] {font-size:14pt}
+.paper font[size="5"],.manuscript-read font[size="5"] {font-size:18pt}
+.paper font[size="6"],.manuscript-read font[size="6"] {font-size:24pt}
+.paper font[size="7"],.manuscript-read font[size="7"] {font-size:36pt}
+
+.content.editor-page,.content.chapters-page {max-width:1520px}
+.manuscript-page p {text-indent:0}
+
+/* Оригинал показывает PDF-просмотрщик браузера без перевёрстки. */
+.chapter-pdf {display:block;width:100%;height:clamp(26rem,72vh,66rem);border:1px solid #aaa;background:#fff}
+
+/* Нормализуем align из сохранённой разметки и text-align из редактора. */
+.manuscript-page [align="left"] {text-align:left}
+.manuscript-page [align="center"] {text-align:center}
+.manuscript-page [align="right"] {text-align:right}
+.manuscript-page [align="justify"] {text-align:justify}

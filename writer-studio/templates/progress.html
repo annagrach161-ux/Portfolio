@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}Прогресс — {{ book.title }}{% endblock %}
+{% set chip_class = {'готова': 'ready', 'пишется': 'active', 'заморожена': 'paused', 'не начата': 'idle'} %}
+{% block body %}
+<div class="page">
+  {% include '_header.html' %}
+  <main class="content content--mid">
+    <div>
+      <h1>Прогресс</h1>
+      <p class="muted">На {{ today()|ru_date }} · планируется {{ progress_summary.target|num }} слов</p>
+    </div>
+
+    {% include '_flash.html' %}
+
+    <div class="kpis">
+      <div class="card kpi">
+        <span class="kpi__label">Написано</span>
+        <span class="kpi__value {{ 'kpi__value--green' if progress_summary.words }}">{{ progress_summary.percent }} %</span>
+        <div class="bar" role="progressbar" aria-label="Прогресс книги" aria-valuenow="{{ progress_summary.percent }}" aria-valuemin="0" aria-valuemax="100">
+          <div class="bar__fill" style="width: {{ progress_summary.percent }}%"></div>
+        </div>
+        <span class="kpi__sub">{{ progress_summary.words|num }} из {{ progress_summary.target|num }} слов</span>
+      </div>
+      <div class="card kpi">
+        <span class="kpi__label">Готовые главы</span>
+        <span class="kpi__value">{{ progress_summary.ready }} <small>из {{ progress_summary.chapters|length }}</small></span>
+        <span class="kpi__sub">
+          {% set parts = [] %}
+          {% for chapter_status, chapter_count_label in [('пишется', 'пишется'), ('заморожена', 'заморожена'), ('не начата', 'не начата')] if progress_summary.counts.get(chapter_status) %}
+            {% set _ = parts.append(progress_summary.counts[chapter_status] ~ ' ' ~ chapter_count_label) %}
+          {% endfor %}
+          {{ parts|join(' · ') if parts else 'все главы готовы' }}
+        </span>
+      </div>
+      <div class="card kpi">
+        <span class="kpi__label">Дедлайн</span>
+        <span class="kpi__value">{{ book.deadline|ru_date }}</span>
+        <span class="kpi__sub">
+          {% if progress_summary.days_left >= 0 %}{{ progress_summary.days_left|plural('остался', 'осталось', 'осталось') }} {{ progress_summary.days_left }} {{ progress_summary.days_left|plural('день', 'дня', 'дней') }}
+          {% else %}прошёл {{ -progress_summary.days_left }} {{ (-progress_summary.days_left)|plural('день', 'дня', 'дней') }} назад{% endif %}
+        </span>
+      </div>
+    </div>
+
+    {% set total_chapters = progress_summary.chapters|length %}
+    {% set ready_count = progress_summary.counts.get('готова', 0) %}
+    {% set active_count = progress_summary.counts.get('пишется', 0) %}
+    {% set paused_count = progress_summary.counts.get('заморожена', 0) %}
+    {% set idle_count = progress_summary.counts.get('не начата', 0) %}
+    {% set ready_pct = (ready_count * 100 / total_chapters) if total_chapters else 0 %}
+    {% set active_pct = (active_count * 100 / total_chapters) if total_chapters else 0 %}
+    {% set paused_pct = (paused_count * 100 / total_chapters) if total_chapters else 0 %}
+    {% set ready_end = ready_pct %}
+    {% set active_end = ready_pct + active_pct %}
+    {% set paused_end = active_end + paused_pct %}
+    <section class="card progress-overview" aria-labelledby="progress-overview-title">
+      <div class="progress-overview__intro">
+        <h2 id="progress-overview-title">Общая картина</h2>
+        <p class="muted">Сразу видно, сколько глав готово и на каком этапе остальные.</p>
+      </div>
+      <div class="progress-overview__body">
+        <div class="progress-donut" role="img" aria-label="Распределение глав: готово {{ ready_count }}, пишется {{ active_count }}, заморожено {{ paused_count }}, не начато {{ idle_count }}"
+             style="--ready-end: {{ ready_end }}%; --active-end: {{ active_end }}%; --paused-end: {{ paused_end }}%; background: conic-gradient(var(--green) 0 var(--ready-end), #6FA8E0 var(--ready-end) var(--active-end), var(--yellow) var(--active-end) var(--paused-end), #4A5058 var(--paused-end) 100%);">
+          <div class="progress-donut__hole"><strong>{{ total_chapters }}</strong><span>глав всего</span></div>
+        </div>
+        <ul class="progress-legend">
+          <li><span class="progress-legend__dot is-ready"></span><span>Готовы</span><strong>{{ ready_count }}</strong></li>
+          <li><span class="progress-legend__dot is-active"></span><span>Пишутся</span><strong>{{ active_count }}</strong></li>
+          <li><span class="progress-legend__dot is-paused"></span><span>Заморожены</span><strong>{{ paused_count }}</strong></li>
+          <li><span class="progress-legend__dot is-idle"></span><span>Не начаты</span><strong>{{ idle_count }}</strong></li>
+        </ul>
+        <div class="progress-goal">
+          <div class="progress-goal__top"><span>Цель по объёму</span><strong>{{ progress_summary.percent }}%</strong></div>
+          <div class="bar" role="progressbar" aria-label="Достижение цели по объёму" aria-valuenow="{{ progress_summary.percent }}" aria-valuemin="0" aria-valuemax="100"><div class="bar__fill" style="width: {{ progress_summary.percent }}%"></div></div>
+          <p class="muted small">Осталось {{ progress_summary.left|num }} слов до цели.</p>
+        </div>
+      </div>
+    </section>
+
+    {% if progress_summary.state == 'done' %}
+    <p class="note note--ok" role="status">{{ icon('ok') }}<span><strong>Цель по объёму достигнута!</strong> Написано {{ progress_summary.words|num }} слов из {{ progress_summary.target|num }}.</span></p>
+    {% elif progress_summary.state == 'late' %}
+    <p class="note note--error" role="status">{{ icon('error') }}<span><strong>Дедлайн прошёл</strong> {{ book.deadline|ru_date }}. До цели осталось {{ progress_summary.left|num }} слов.</span></p>
+    {% elif progress_summary.state == 'empty' %}
+    <p class="note note--info" role="status">{{ icon('info') }}<span>Слов пока нет. Напишите или загрузите текст в редакторе главы и сохраните его.</span></p>
+    {% else %}
+    <p class="note note--ok" role="status">{{ icon('ok') }}<span>Чтобы успеть к дедлайну, пишите не меньше {{ progress_summary.per_day|num }} слов в день: осталось {{ progress_summary.left|num }} слов на {{ progress_summary.days_left }} {{ progress_summary.days_left|plural('день', 'дня', 'дней') }}.</span></p>
+    {% endif %}
+
+    <section class="card chapters" aria-labelledby="by-chapters">
+      <div class="chapters__head">
+        <h2 id="by-chapters">По главам</h2>
+        <a class="btn btn--secondary btn--small" href="{{ url_for('chapter_new', book_id=book.id) }}">{{ icon('plus') }}Добавить главу</a>
+      </div>
+      <ol class="chapters__list">
+        {% for listed_chapter in progress_summary.chapters %}
+        <li class="chapter" id="chapter-{{ listed_chapter.id }}">
+          <span class="chapter__num">{{ listed_chapter.number|roman }}</span>
+          <div class="chapter__main">
+            <div class="chapter__row">
+              <span class="chapter__title"><a href="{{ url_for('chapter', book_id=book.id, chapter_id=listed_chapter.id) }}">{{ listed_chapter.title }}</a> <span class="chip chip--{{ chip_class[listed_chapter.status] }}">{{ listed_chapter.status|capitalize }}</span></span>
+              <span class="chapter__words">
+                <strong>{{ listed_chapter.words|num }}</strong>{% if listed_chapter.target_words %} / {{ listed_chapter.target_words|num }} · {{ listed_chapter.percent }} %{% else %} · план не задан{% endif %}
+              </span>
+            </div>
+            <div class="bar bar--thin bar--{{ chip_class[listed_chapter.status] }}" role="progressbar" aria-label="Прогресс главы {{ listed_chapter.number|roman }}" aria-valuenow="{{ listed_chapter.percent }}" aria-valuemin="0" aria-valuemax="100">
+              <div class="bar__fill" style="width: {{ listed_chapter.percent }}%"></div>
+            </div>
+            <div class="chapter__row chapter__row--foot">
+              <span class="muted small">
+                {% if not listed_chapter.has_text %}текст не сохранён
+                {% elif listed_chapter.text_file %}текст из файла «{{ listed_chapter.text_file }}»
+                {% else %}текст сохранён в редакторе{% endif %}
+              </span>
+              <div class="chapter__tools">
+                <a class="btn btn--secondary btn--small" href="{{ url_for('scenes', book_id=book.id, chapter_id=listed_chapter.id) }}">План и сцены</a>
+                <a class="btn btn--secondary btn--small" href="{{ url_for('chapter_edit', book_id=book.id, chapter_id=listed_chapter.id) }}">{{ icon('edit') }}Редактировать</a>
+              </div>
+            </div>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+      <p class="field__hint">Считаются только слова в сохранённом тексте глав. План, сцены и ручные записи прошлых версий в объём не входят.</p>
+    </section>
+  </main>
+</div>
+{% endblock %}

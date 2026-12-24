@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}Сцены — {{ chapter.title }} — {{ book.title }}{% endblock %}
+{% block body %}
+<div class="page">
+  {% include '_header.html' %}
+  <main class="content content--wide">
+    {% include '_flash.html' %}
+    <div class="scene-page">
+      <div class="scene-page__head">
+        <div><p class="eyebrow">Глава {{ chapter.number|roman }}</p><h1>{{ chapter.title }}</h1><p class="muted">План главы и сцены</p></div>
+        <a class="btn btn--secondary" href="{{ url_for('chapter', book_id=book.id, chapter_id=chapter.id) }}">К тексту главы</a>
+      </div>
+      <section class="card scene-plan">
+        <div><h2>Сцены главы</h2><p class="muted">{{ scenes|length }} {{ scenes|length|plural('сцена', 'сцены', 'сцен') }}</p></div>
+        <a class="btn btn--primary" href="{{ url_for('scene_new', book_id=book.id, chapter_id=chapter.id) }}">Добавить сцену</a>
+      </section>
+      <form class="card scene-search" method="get" action="{{ url_for('scenes_search', book_id=book.id) }}">
+        <div class="field"><label for="scene-search">Найти персонажа во всех сценах книги</label><input id="scene-search" name="q" placeholder="Имя персонажа, например Каэль"></div>
+        <button class="btn btn--secondary" type="submit">Найти</button>
+      </form>
+      {% if form is not none %}
+      <form method="post" class="card form scene-form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form__head"><p class="eyebrow">Глава {{ chapter.number|roman }} · сцена {{ scenes|length + (0 if scene else 1) }}</p><h2>{{ 'Изменить сцену' if scene else 'Новая сцена' }}</h2></div>
+        <div class="field"><label for="description">Описание <span class="optional">— что происходит в сцене</span></label><textarea id="description" name="description" maxlength="500" rows="4" required>{{ form.description }}</textarea><p class="field__hint">До 500 символов.</p>{% if errors.description %}<p class="field__error">{{ errors.description }}</p>{% endif %}</div>
+        <div class="field"><label for="location">Место действия</label><input id="location" name="location" maxlength="150" value="{{ form.location }}" placeholder="Например, квартира Анны">{% if errors.location %}<p class="field__error">{{ errors.location }}</p>{% endif %}</div>
+        <fieldset class="field scene-characters"><legend>Участники сцены</legend><p class="field__hint">Можно выбрать нескольких персонажей. Если нужного нет, сначала создайте его на вкладке «Персонажи».</p>
+          {% if characters %}<div class="scene-characters__list">{% for character in characters %}<label class="scene-character"><input type="checkbox" name="characters" value="{{ character.id }}" {% if character.id in selected_character_ids %}checked{% endif %}><span>{{ character.name }}</span><small>{{ character.role|capitalize }}</small></label>{% endfor %}</div>{% else %}<p class="muted">В этой книге пока нет персонажей.</p>{% endif %}
+          {% if errors.characters %}<p class="field__error">{{ errors.characters }}</p>{% endif %}
+        </fieldset>
+        <div class="form__actions"><a class="btn btn--secondary" href="{{ url_for('scenes', book_id=book.id, chapter_id=chapter.id) }}">Отмена</a><button class="btn btn--primary" type="submit">{{ 'Сохранить изменения' if scene else 'Добавить сцену' }}</button></div>
+      </form>
+      {% endif %}
+      <div class="scene-list">
+        {% for item in scenes %}
+        <article class="card scene-card" id="scene-{{ item.id }}">
+          <div class="scene-card__number">{{ loop.index }}</div>
+          <div class="scene-card__body"><p>{{ item.description }}</p>{% if item.location %}<p class="muted small">Место: {{ item.location }}</p>{% endif %}
+            {% if item.characters %}<div class="scene-card__people">{% for person in item.characters %}<span class="chip">{{ person.name }}</span>{% endfor %}</div>{% endif %}
+            <div class="scene-card__actions"><a class="btn btn--secondary btn--small" href="{{ url_for('scene_edit', book_id=book.id, chapter_id=chapter.id, scene_id=item.id) }}">Изменить</a>
+              <form method="post" action="{{ url_for('scene_move', book_id=book.id, chapter_id=chapter.id, scene_id=item.id, direction='up') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn--secondary btn--small" {% if loop.first %}disabled{% endif %} aria-label="Переместить выше">↑</button></form>
+              <form method="post" action="{{ url_for('scene_move', book_id=book.id, chapter_id=chapter.id, scene_id=item.id, direction='down') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn--secondary btn--small" {% if loop.last %}disabled{% endif %} aria-label="Переместить ниже">↓</button></form>
+              <form method="post" action="{{ url_for('scene_delete', book_id=book.id, chapter_id=chapter.id, scene_id=item.id) }}" data-confirm="Удалить сцену?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn--danger btn--small" type="submit">Удалить</button></form>
+            </div>
+          </div>
+        </article>
+        {% else %}<div class="card hollow"><strong>В этой главе пока нет сцен</strong><p class="muted">Добавьте первую сцену, чтобы составить последовательность событий.</p></div>{% endfor %}
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}

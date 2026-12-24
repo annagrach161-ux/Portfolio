@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}Мои книги — Писательская студия{% endblock %}
+{% block body %}
+<div class="page">
+  {% include '_header.html' %}
+  <main class="content">
+    <div class="content__head">
+      <div>
+        <h1>Мои книги</h1>
+        <p class="muted">
+          {% if books %}{{ books|length }} {{ books|length|plural('книга', 'книги', 'книг') }}{% else %}Книг пока нет{% endif %}
+        </p>
+      </div>
+      {% if books %}<a class="btn btn--primary" href="{{ url_for('book_new') }}">{{ icon('plus') }}Новая книга</a>{% endif %}
+    </div>
+
+    {% include '_flash.html' %}
+
+    {% if not books %}
+    <section class="empty">
+      <h2>Начните первую книгу</h2>
+      <p class="muted">Введите название, описание, планируемое количество слов и дату окончания. Можно загрузить обложку и текст — «Глава 1» появится сразу.</p>
+      <a class="btn btn--primary" href="{{ url_for('book_new') }}">{{ icon('plus') }}Новая книга</a>
+    </section>
+    {% endif %}
+
+    {% for listed_book in books %}
+    <article class="book">
+      {% if listed_book.cover_path %}
+      <img class="book__cover" src="{{ url_for('uploads', name=listed_book.cover_path) }}" alt="Обложка книги {{ listed_book.title }}">
+      {% else %}
+      <div class="book__cover book__cover--plate" aria-hidden="true">{{ listed_book.title }}</div>
+      {% endif %}
+      <div class="book__body">
+        <div class="book__title">
+          <h2>{{ listed_book.title }}</h2>
+          <span class="chip {{ 'chip--paused' if listed_book.status == 'приостановлено' else 'chip--active' }}">{{ listed_book.status|capitalize }}</span>
+        </div>
+        {% if listed_book.description %}<p class="book__desc">{{ listed_book.description }}</p>{% endif %}
+        <p class="muted small">{{ listed_book.chapters }} {{ listed_book.chapters|plural('глава', 'главы', 'глав') }} · планируется {{ listed_book.target_words|num }} слов</p>
+
+        <div class="progress">
+          <div class="progress__row">
+            <span>Написано <strong>{{ listed_book.words|num }}</strong> из {{ listed_book.target_words|num }} слов</span>
+            <span class="progress__pct">{{ listed_book.percent }} %</span>
+          </div>
+          <div class="bar" role="progressbar" aria-label="Прогресс книги {{ listed_book.title }}" aria-valuenow="{{ listed_book.percent }}" aria-valuemin="0" aria-valuemax="100">
+            <div class="bar__fill" style="width: {{ listed_book.percent }}%"></div>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><span class="stat__label">Главы</span><span class="stat__value">{{ listed_book.ready }} из {{ listed_book.chapters }} готовы</span></div>
+          <div class="stat"><span class="stat__label">Дата окончания</span><span class="stat__value">{{ listed_book.deadline|ru_date }}</span></div>
+          <div class="stat">
+            <span class="stat__label">До дедлайна</span>
+            <span class="stat__value">
+              {% if listed_book.days_left >= 0 %}{{ listed_book.days_left }} {{ listed_book.days_left|plural('день', 'дня', 'дней') }}{% else %}прошёл{% endif %}
+            </span>
+          </div>
+        </div>
+
+        <p class="small {{ 'warn' if listed_book.status == 'приостановлено' else 'muted' }}">
+          {% if listed_book.status == 'приостановлено' %}Не редактировалась больше 3 месяцев: последнее изменение {{ listed_book.updated_at|ru_date }}
+          {% else %}Последнее изменение: {{ listed_book.updated_at|ru_datetime }}{% endif %}
+        </p>
+
+        <div class="book__actions">
+          <a class="btn btn--primary" href="{{ url_for('characters', book_id=listed_book.id) }}">Открыть книгу</a>
+          <a class="btn btn--secondary" href="{{ url_for('chapters', book_id=listed_book.id) }}">Главы</a>
+          <a class="btn btn--secondary" href="{{ url_for('progress', book_id=listed_book.id) }}">Прогресс</a>
+          <button type="button" class="btn btn--danger" data-open="delete-book-{{ listed_book.id }}">{{ icon('trash') }}Удалить книгу</button>
+        </div>
+      </div>
+
+      <dialog id="delete-book-{{ listed_book.id }}" class="dialog" aria-labelledby="delete-book-title-{{ listed_book.id }}">
+        <h2 id="delete-book-title-{{ listed_book.id }}">Удалить книгу «{{ listed_book.title }}»?</h2>
+        <p>Вместе с книгой удалятся {{ listed_book.chapters }} {{ listed_book.chapters|plural('глава', 'главы', 'глав') }},
+          {{ listed_book.scenes }} {{ listed_book.scenes|plural('сцена', 'сцены', 'сцен') }},
+          {{ listed_book.characters }} {{ listed_book.characters|plural('персонаж', 'персонажа', 'персонажей') }} и весь текст глав. Отменить это нельзя.</p>
+        <form method="post" action="{{ url_for('book_delete', book_id=listed_book.id) }}" class="dialog__actions">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="button" class="btn btn--secondary" data-close>Отмена</button>
+          <button type="submit" class="btn btn--danger-fill">Удалить книгу</button>
+        </form>
+      </dialog>
+    </article>
+    {% endfor %}
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}Главы — {{ book.title }}{% endblock %}
+{% set chip_class = {'готова': 'ready', 'пишется': 'active', 'заморожена': 'paused', 'не начата': 'idle'} %}
+
+{% block body %}
+<div class="page">
+  {% include '_header.html' %}
+  <div class="content content--wide chapters-page">
+    {% include '_flash.html' %}
+    <div class="split chapters-layout">
+
+      {# ---------- сверху: список глав #}
+      <aside class="card side" aria-label="Список глав">
+        <div class="side__head">
+          <h1 class="side__title">Главы <span class="count">{{ chapters|length }}</span></h1>
+          <a class="btn btn--primary btn--small" href="{{ url_for('chapter_new', book_id=book.id, back='chapters') }}">{{ icon('plus') }}Новая</a>
+        </div>
+
+        <ul class="people">
+          {% for listed_chapter in chapters %}
+          <li>
+            <a href="{{ url_for('chapter', book_id=book.id, chapter_id=listed_chapter.id) }}"
+               class="person {{ 'is-active' if selected_chapter and selected_chapter.id == listed_chapter.id }}" {% if selected_chapter and selected_chapter.id == listed_chapter.id %}aria-current="true"{% endif %}>
+              <span class="chap__num" aria-hidden="true">{{ listed_chapter.number|roman }}</span>
+              <span class="person__text">
+                <span class="person__name">{{ listed_chapter.title }}</span>
+                <span class="person__role">{% if listed_chapter.has_text %}{{ listed_chapter.text_words|num }} {{ listed_chapter.text_words|plural('слово', 'слова', 'слов') }} в тексте{% else %}текста пока нет{% endif %}</span>
+              </span>
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+      </aside>
+
+      {# ---------- справа: текст главы (только чтение) #}
+      {% if selected_chapter %}
+      <article class="card sheet sheet--view reader" aria-labelledby="reader-title">
+        <header class="reader__head">
+          <p class="eyebrow">Глава {{ selected_chapter.number|roman }}</p>
+          <h2 id="reader-title">{{ selected_chapter.title }}</h2>
+          <p class="reader__meta">
+            <span class="chip chip--{{ chip_class[selected_chapter.status] }}">{{ selected_chapter.status|capitalize }}</span>
+            {% if selected_chapter.has_text %}<span>{{ selected_chapter.text_words|num }} {{ selected_chapter.text_words|plural('слово', 'слова', 'слов') }} в тексте</span>{% endif %}
+            {% if selected_chapter.text_file %}<span>из файла «{{ selected_chapter.text_file }}»</span>{% endif %}
+          </p>
+        </header>
+
+        {% if pdf_original %}
+        {% set original_url = url_for('chapter_original_pdf', book_id=book.id, chapter_id=selected_chapter.id) %}
+        <section aria-label="Исходный вид главы">
+          <p><a class="btn btn--secondary" href="{{ original_url }}" target="_blank" rel="noopener">Открыть страницы в PDF</a></p>
+          <iframe class="chapter-pdf" src="{{ original_url }}" title="Оригинал: {{ pdf_original.filename }}"></iframe>
+          <p class="muted small">В окне показаны страницы исходного PDF или PDF-копии документа Word. Правки текста не меняют эти страницы.</p>
+        </section>
+        <details><summary>Показать редактируемый текст главы</summary>
+        {% endif %}
+        {% if markup and selected_chapter.has_text %}
+        <div class="manuscript-read manuscript-page" lang="ru">{{ markup|safe }}</div>
+        {% elif paragraphs %}
+        <div class="manuscript-read manuscript-page" lang="ru">
+          {% for p in paragraphs %}<p>{{ p }}</p>{% endfor %}
+        </div>
+        {% else %}
+        <div class="hollow">
+          <strong>В этой главе пока нет текста</strong>
+          <span class="muted small">Нажмите «Редактировать» и загрузите файл TXT, DOCX или PDF — текст появится здесь.</span>
+        </div>
+        {% endif %}
+
+        {% if pdf_original %}</details>{% endif %}
+        <div class="sheet__foot">
+          <div class="sheet__foot-main">
+            <a class="btn btn--secondary" href="{{ url_for('download_chapter', book_id=book.id, chapter_id=selected_chapter.id) }}">Скачать DOCX</a>
+            <a class="btn btn--secondary" href="{{ url_for('scenes', book_id=book.id, chapter_id=selected_chapter.id) }}">План главы и сцены</a>
+            <a class="btn btn--primary" href="{{ url_for('chapter_edit', book_id=book.id, chapter_id=selected_chapter.id, back='chapters') }}">{{ icon('edit') }}Редактировать</a>
+          </div>
+        </div>
+      </article>
+      {% else %}
+      <section class="hollow hollow--big sheet">
+        <strong>Глав пока нет</strong>
+        <p class="muted">Добавьте первую главу — она появится в списке сверху.</p>
+        <a class="btn btn--primary" href="{{ url_for('chapter_new', book_id=book.id, back='chapters') }}">{{ icon('plus') }}Добавить главу</a>
+      </section>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

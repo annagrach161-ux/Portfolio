@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}Новая книга — Писательская студия{% endblock %}
+{% block body %}
+<div class="page">
+  {% include '_header.html' %}
+  <main class="content content--narrow">
+    <form method="post" enctype="multipart/form-data" class="card form" novalidate data-save-only>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form__head">
+        <h1>Новая книга</h1>
+        <p class="muted">Поля со звёздочкой обязательны. «Глава 1» создаётся автоматически.</p>
+      </div>
+
+      {% if errors %}
+      <p class="alert" role="alert">{{ icon('error') }}Проверьте отмеченные поля. Файлы обложки и текста нужно выбрать заново.</p>
+      {% endif %}
+
+      <div class="field">
+        <label for="title">Название <span class="req" aria-hidden="true">*</span></label>
+        <input id="title" name="title" type="text" value="{{ form.title }}" placeholder="Например, Fallen Angel"
+               class="{{ 'is-error' if errors.title }}" {% if errors.title %}aria-invalid="true" aria-describedby="title-msg"{% endif %} autofocus>
+        {% if errors.title %}<p id="title-msg" class="field__error">{{ icon('error') }}{{ errors.title }}</p>{% endif %}
+      </div>
+
+      <div class="field">
+        <label for="description">Описание</label>
+        <textarea id="description" name="description" rows="3" placeholder="О чём книга — пара предложений">{{ form.description }}</textarea>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="target_words">Планируемое количество слов <span class="req" aria-hidden="true">*</span></label>
+          <input id="target_words" name="target_words" type="number" min="1" value="{{ form.target_words }}" placeholder="Например, 15000"
+                 class="{{ 'is-error' if errors.target_words }}" aria-describedby="target-msg" {% if errors.target_words %}aria-invalid="true"{% endif %}>
+          {% if errors.target_words %}<p id="target-msg" class="field__error">{{ icon('error') }}{{ errors.target_words }}</p>
+          {% else %}<p id="target-msg" class="field__hint">Больше нуля.</p>{% endif %}
+        </div>
+        <div class="field">
+          <label for="deadline">Планируемая дата окончания <span class="req" aria-hidden="true">*</span></label>
+          <input id="deadline" name="deadline" type="date" min="{{ today }}" value="{{ form.deadline }}"
+                 class="{{ 'is-error' if errors.deadline }}" aria-describedby="deadline-msg" {% if errors.deadline %}aria-invalid="true"{% endif %}>
+          {% if errors.deadline %}<p id="deadline-msg" class="field__error">{{ icon('error') }}{{ errors.deadline }}</p>
+          {% else %}<p id="deadline-msg" class="field__hint">Не раньше сегодняшней даты.</p>{% endif %}
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="cover">Обложка <span class="optional">— необязательно</span></label>
+        <input id="cover" name="cover" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg"
+               class="file {{ 'is-error' if errors.cover }}" aria-describedby="cover-msg">
+        {% if errors.cover %}<p id="cover-msg" class="field__error">{{ icon('error') }}{{ errors.cover }}</p>
+        {% else %}<p id="cover-msg" class="field__hint">PNG или JPG. Обложка показывается в списке книг.</p>{% endif %}
+      </div>
+
+      <div class="field">
+        <label for="text_file">Текст первой главы <span class="optional">— необязательно</span></label>
+        <input id="text_file" name="text_file" type="file" accept=".txt,.docx,.pdf,application/pdf"
+               class="file {{ 'is-error' if errors.text_file }}" aria-describedby="text-msg">
+        {% if errors.text_file %}<p id="text-msg" class="field__error">{{ icon('error') }}{{ errors.text_file }}</p>
+        {% else %}<p id="text-msg" class="field__hint">TXT, DOCX или PDF. Текст файла станет текстом «Главы 1», слова посчитаются сами.</p>{% endif %}
+      </div>
+
+      <div class="form__actions">
+        <a class="btn btn--secondary" href="{{ url_for('books') }}">Отмена</a>
+        <button type="submit" class="btn btn--primary">Создать книгу</button>
+      </div>
+    </form>
+  </main>
+</div>
+{% endblock %}

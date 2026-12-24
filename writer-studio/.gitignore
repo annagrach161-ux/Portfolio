@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+.pytest_cache/
+instance/
+uploads/*
+!uploads/.gitkeep
+# собранная программа и временные файлы сборки
+*.exe
+build/
+dist/
+*.spec
+
+# Локальные файлы и резервные копии
+.DS_Store
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite
+*.sqlite3

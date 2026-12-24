@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} — Писательская студия{% endblock %}
+{% block body %}
+<div class="auth">
+  <main class="auth__card">
+    <div class="form">
+      <div class="form__head">
+        <h1>{{ title }}</h1>
+        <p class="muted">{{ message }}</p>
+      </div>
+      <a class="btn btn--primary btn--wide" href="{{ url_for('index') }}">На главную</a>
+    </div>
+  </main>
+</div>
+{% endblock %}

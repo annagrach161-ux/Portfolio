@@ -1,0 +1,26 @@
+{# Шапка страниц после входа. Если передана книга (book) – показывает путь и вкладки книги. #}
+<header class="topbar{{ ' topbar--book' if book }}">
+  <a class="brand" href="{{ url_for('books') }}">Писательская студия</a>
+  {% if book %}
+  <nav class="crumbs" aria-label="Путь">
+    <a href="{{ url_for('books') }}">Мои книги</a>
+    <span aria-hidden="true">/</span>
+    <span class="crumbs__current">{{ book.title }}</span>
+  </nav>
+  {% endif %}
+  <div class="topbar__spacer"></div>
+  <div class="topbar__user">
+    <span>{{ g.user.login }}</span>
+    <form method="post" action="{{ url_for('logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="linklike">Выйти</button>
+    </form>
+  </div>
+</header>
+{% if book %}
+<nav class="tabs" aria-label="Разделы книги">
+  <a href="{{ url_for('characters', book_id=book.id) }}" {% if tab == 'characters' %}class="is-active" aria-current="page"{% endif %}>Персонажи</a>
+  <a href="{{ url_for('chapters', book_id=book.id) }}" {% if tab == 'chapters' %}class="is-active" aria-current="page"{% endif %}>Главы</a>
+  <a href="{{ url_for('progress', book_id=book.id) }}" {% if tab == 'progress' %}class="is-active" aria-current="page"{% endif %}>Прогресс</a>
+</nav>
+{% endif %}

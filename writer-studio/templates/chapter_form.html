@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}{{ 'Глава ' ~ (chapter.number|roman) if chapter else 'Новая глава' }} — {{ book.title }}{% endblock %}
+{% block body %}
+<div class="page">
+  {% include '_header.html' %}
+  <main class="content editor-page">
+    <form method="post" enctype="multipart/form-data" class="card form" novalidate data-save-only>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if revision %}<input type="hidden" name="revision" value="{{ revision }}">{% endif %}
+      {% if errors.form %}<p role="alert" class="field__error">{{ errors.form }}</p>{% endif %}
+      <div class="form__head">
+        <p class="eyebrow">{{ book.title }}</p>
+        <h1>{% if chapter %}Глава {{ chapter.number|roman }}{% else %}Новая глава{% endif %}</h1>
+        {% if not chapter %}<p class="muted">Глава добавится в конец книги.</p>{% endif %}
+      </div>
+
+      <div class="field">
+        <label for="title">Название</label>
+        <input id="title" name="title" type="text" value="{{ form.title }}" placeholder="Если оставить пустым — «Глава N»" autofocus>
+      </div>
+
+      <div class="field">
+        <label for="target_words">Планируемый объём, слов</label>
+        <input id="target_words" name="target_words" type="number" min="1" value="{{ form.target_words }}" placeholder="Например, 3000"
+               class="{{ 'is-error' if errors.target_words }}" aria-describedby="target-msg" {% if errors.target_words %}aria-invalid="true"{% endif %}>
+        {% if errors.target_words %}<p id="target-msg" class="field__error">{{ icon('error') }}{{ errors.target_words }}</p>
+        {% else %}<p id="target-msg" class="field__hint">Нужен, чтобы считать прогресс и статус главы.</p>{% endif %}
+      </div>
+
+      <div class="field">
+        <label for="plan">Что должно произойти</label>
+        <textarea id="plan" name="plan" rows="3" placeholder="Кратко опишите события главы">{{ form.plan }}</textarea>
+      </div>
+
+      <div class="field">
+        <label for="purpose">Роль в сюжете</label>
+        <textarea id="purpose" name="purpose" rows="2" placeholder="Зачем эта глава нужна истории">{{ form.purpose }}</textarea>
+      </div>
+
+      <div class="field">
+        <label for="text_file">Текст главы <span class="optional">— необязательно</span></label>
+        <input id="text_file" name="text_file" type="file" accept=".txt,.docx,.pdf,application/pdf" class="file {{ 'is-error' if errors.text_file }}" aria-describedby="text-msg">
+        {% if errors.text_file %}<p id="text-msg" class="field__error">{{ icon('error') }}{{ errors.text_file }}</p>
+        {% elif chapter and chapter.text_file %}<p id="text-msg" class="field__hint">Сейчас загружен «{{ chapter.text_file }}» ({{ chapter.text_words|num }} слов). Новый файл заменит его.</p>
+        {% else %}<p id="text-msg" class="field__hint">TXT, DOCX или PDF. Текст сохранится в главе, слова посчитаются сами.</p>{% endif %}
+      </div>
+
+      <div class="field">
+        <label for="original_pdf">PDF для точного просмотра <span class="optional">— необязательно</span></label>
+        <input id="original_pdf" name="original_pdf" type="file" accept=".pdf,application/pdf" class="file" aria-describedby="original-pdf-msg">
+        <p id="original-pdf-msg" class="field__hint">Для точного вида Word сохраните его копию в PDF и выберите её здесь. Если копии нет, программа попробует создать её через установленный LibreOffice. Текст редактора останется отдельным.</p>
+      </div>
+
+      {% include "_editor.html" %}
+      <div class="form__actions">
+        <a class="btn btn--secondary"
+           href="{% if back and chapter %}{{ url_for('chapter', book_id=book.id, chapter_id=chapter.id) }}{% elif back %}{{ url_for('chapters', book_id=book.id) }}{% else %}{{ url_for('progress', book_id=book.id) }}{% endif %}">Отмена</a>
+        <button type="submit" class="btn btn--primary">{{ 'Сохранить' if chapter else 'Добавить главу' }}</button>
+      </div>
+    </form>
+  </main>
+</div>
+{% endblock %}

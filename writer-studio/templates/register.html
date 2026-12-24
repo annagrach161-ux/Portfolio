@@ -1,0 +1,49 @@
+{% extends '_auth.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}Регистрация — Писательская студия{% endblock %}
+{% block card %}
+<form method="post" class="form" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form__head">
+    <h1>Регистрация</h1>
+    <p class="muted">Ваши книги будут видны только вам.</p>
+  </div>
+
+  <div class="field">
+    <label for="login">Логин</label>
+    <input id="login" name="login" type="text" autocomplete="username" placeholder="Например, anna_g"
+           value="{{ form.login }}" class="{{ 'is-error' if errors.login }}"
+           aria-describedby="login-msg" {% if errors.login %}aria-invalid="true"{% endif %} autofocus>
+    {% if errors.login %}
+    <p id="login-msg" class="field__error">{{ icon('error') }}{{ errors.login }}</p>
+    {% else %}
+    <p id="login-msg" class="field__hint">3–30 символов: латинские буквы, цифры и «_». Регистр не важен: Anna и anna — один логин.</p>
+    {% endif %}
+  </div>
+
+  <div class="field">
+    <label for="password">Пароль</label>
+    <input id="password" name="password" type="password" autocomplete="new-password"
+           placeholder="Не короче 6 символов" class="{{ 'is-error' if errors.password }}"
+           aria-describedby="password-msg" {% if errors.password %}aria-invalid="true"{% endif %}>
+    {% if errors.password %}
+    <p id="password-msg" class="field__error">{{ icon('error') }}{{ errors.password }}</p>
+    {% else %}
+    <p id="password-msg" class="field__hint">Не короче 6 символов.</p>
+    {% endif %}
+  </div>
+
+  <div class="field">
+    <label for="password2">Повторите пароль</label>
+    <input id="password2" name="password2" type="password" autocomplete="new-password"
+           placeholder="Ещё раз тот же пароль" class="{{ 'is-error' if errors.password2 }}"
+           {% if errors.password2 %}aria-invalid="true" aria-describedby="password2-msg"{% endif %}>
+    {% if errors.password2 %}
+    <p id="password2-msg" class="field__error">{{ icon('error') }}{{ errors.password2 }}</p>
+    {% endif %}
+  </div>
+
+  <button type="submit" class="btn btn--primary btn--wide">Зарегистрироваться</button>
+  <p class="form__foot muted">Уже есть аккаунт? <a href="{{ url_for('login') }}">Войти</a></p>
+</form>
+{% endblock %}
